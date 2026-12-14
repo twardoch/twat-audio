@@ -20,17 +20,13 @@ uv add twat-audio
 ## Install ffmpeg
 
 === "macOS"
-    ```bash
-    brew install ffmpeg
-    ```
+`bash     brew install ffmpeg     `
 
 === "Ubuntu / Debian"
-    ```bash
-    sudo apt-get install ffmpeg
-    ```
+`bash     sudo apt-get install ffmpeg     `
 
 === "Windows"
-    Download from [ffmpeg.org](https://ffmpeg.org/download.html) and add the `bin/` directory to `PATH`.
+Download from [ffmpeg.org](https://ffmpeg.org/download.html) and add the `bin/` directory to `PATH`.
 
 ## Verify the Installation
 

@@ -38,10 +38,10 @@ pre-commit run --all-files
 ## Adding a New Operation
 
 1. Add the ffmpeg helper to `src/twat_audio/operations.py` following the existing pattern (accept `str | Path`, return `CommandResult`, support `dry_run`).
-2. Add a `_<name>` private function in `src/twat_audio/__main__.py` and register it in `COMMANDS`.
-3. Add an entry point in `pyproject.toml` `[project.scripts]`.
-4. Add tests in `tests/test_audio_operations.py` using `dry_run=True` for the command-construction tests.
-5. Document the new command in `src_docs/user-guide/cli-reference.md` and the API in `src_docs/user-guide/api-reference.md`.
+1. Add a `_<name>` private function in `src/twat_audio/__main__.py` and register it in `COMMANDS`.
+1. Add an entry point in `pyproject.toml` `[project.scripts]`.
+1. Add tests in `tests/test_audio_operations.py` using `dry_run=True` for the command-construction tests.
+1. Document the new command in `src_docs/user-guide/cli-reference.md` and the API in `src_docs/user-guide/api-reference.md`.
 
 ## Project Layout
 

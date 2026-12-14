@@ -59,11 +59,11 @@ Every ffmpeg-backed public function must support `dry_run: bool = False` as a ke
 
 ## Error Handling
 
-| Situation | Exception |
-|---|---|
-| Input file missing | `FileNotFoundError` |
-| Invalid parameter value | `ValueError` |
-| Subprocess failure | `RuntimeError` (include stderr) |
+| Situation                  | Exception                        |
+| -------------------------- | -------------------------------- |
+| Input file missing         | `FileNotFoundError`              |
+| Invalid parameter value    | `ValueError`                     |
+| Subprocess failure         | `RuntimeError` (include stderr)  |
 | Optional dependency absent | `RuntimeError` with install hint |
 
 Never use bare `except:` or `except Exception:` to silently swallow errors.
@@ -79,9 +79,9 @@ Use `logging.getLogger(__name__)`. Never use `print()` for diagnostic output in 
 ## Import Order
 
 1. `from __future__ import annotations`
-2. Standard library
-3. Third-party (`numpy`, `pedalboard`, `fire`, …)
-4. Local (`from twat_audio.ffmpeg import …`)
+1. Standard library
+1. Third-party (`numpy`, `pedalboard`, `fire`, …)
+1. Local (`from twat_audio.ffmpeg import …`)
 
 Ruff `I` rules enforce this automatically.
 

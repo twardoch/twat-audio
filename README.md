@@ -46,16 +46,16 @@ trim_audio("speech.wav", "clip.wav", start=2.0, duration=5.0)
 
 ### All Public Functions
 
-| Function | Backend | Description |
-|---|---|---|
-| `resample_audio(config)` | Pedalboard | Resample to any sample rate |
-| `normalize_audio(in, out, ...)` | ffmpeg | Loudness normalization (EBU R128) |
-| `trim_audio(in, out, ...)` | ffmpeg | Trim by time range |
-| `extract_audio(in, out, ...)` | ffmpeg | Extract audio from video |
-| `replace_audio(video, audio, out)` | ffmpeg | Replace audio track in video |
-| `simple_effect(in, out, filter)` | ffmpeg | Apply any ffmpeg `-af` filter |
-| `audio_metadata(path)` | ffprobe | Read media metadata as dict |
-| `generate_audio(prompt, ...)` | twat_genai | AI audio generation (optional) |
+| Function                           | Backend    | Description                       |
+| ---------------------------------- | ---------- | --------------------------------- |
+| `resample_audio(config)`           | Pedalboard | Resample to any sample rate       |
+| `normalize_audio(in, out, ...)`    | ffmpeg     | Loudness normalization (EBU R128) |
+| `trim_audio(in, out, ...)`         | ffmpeg     | Trim by time range                |
+| `extract_audio(in, out, ...)`      | ffmpeg     | Extract audio from video          |
+| `replace_audio(video, audio, out)` | ffmpeg     | Replace audio track in video      |
+| `simple_effect(in, out, filter)`   | ffmpeg     | Apply any ffmpeg `-af` filter     |
+| `audio_metadata(path)`             | ffprobe    | Read media metadata as dict       |
+| `generate_audio(prompt, ...)`      | twat_genai | AI audio generation (optional)    |
 
 ## CLI
 

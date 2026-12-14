@@ -11,16 +11,16 @@ Speech-specific concerns (STT, TTS, dubbing orchestration, transcript handling) 
 
 ## Key Features
 
-| Feature | Backend | CLI command |
-|---|---|---|
-| Resample to any sample rate | Pedalboard | `twat-audio resample` |
-| Loudness normalization (EBU R128) | ffmpeg loudnorm | `twat-audio normalize` |
-| Trim / cut segments | ffmpeg | `twat-audio silence-trim` |
-| Extract audio from video | ffmpeg | `twat-audio transcode` |
-| Replace audio track in video | ffmpeg | `twat-audio replace` |
-| Apply any ffmpeg filter | ffmpeg | `twat-audio effect` |
-| Read media metadata | ffprobe | `twat-audio info` |
-| AI audio generation (optional) | twat-genai | Python API only |
+| Feature                           | Backend         | CLI command               |
+| --------------------------------- | --------------- | ------------------------- |
+| Resample to any sample rate       | Pedalboard      | `twat-audio resample`     |
+| Loudness normalization (EBU R128) | ffmpeg loudnorm | `twat-audio normalize`    |
+| Trim / cut segments               | ffmpeg          | `twat-audio silence-trim` |
+| Extract audio from video          | ffmpeg          | `twat-audio transcode`    |
+| Replace audio track in video      | ffmpeg          | `twat-audio replace`      |
+| Apply any ffmpeg filter           | ffmpeg          | `twat-audio effect`       |
+| Read media metadata               | ffprobe         | `twat-audio info`         |
+| AI audio generation (optional)    | twat-genai      | Python API only           |
 
 ## Quick Example
 

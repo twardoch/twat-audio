@@ -4,7 +4,6 @@ site_url: https://github.com/twardoch/twat-audio
 repo_url: https://github.com/twardoch/twat-audio
 repo_name: twardoch/twat-audio
 edit_uri: edit/main/src_docs/
-
 theme:
   name: material
   palette:
@@ -37,7 +36,6 @@ theme:
     - content.action.view
   icon:
     repo: fontawesome/brands/github
-
 markdown_extensions:
   - admonition
   - pymdownx.details
@@ -63,17 +61,14 @@ markdown_extensions:
   - pymdownx.emoji:
       emoji_index: !!python/name:material.extensions.emoji.twemoji
       emoji_generator: !!python/name:material.extensions.emoji.to_svg
-
 plugins:
   - search
   - minify:
       minify_html: true
-
 extra:
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/twardoch/twat-audio
-
 nav:
   - Home: index.md
   - Getting Started:
@@ -89,6 +84,5 @@ nav:
   - About:
       - Changelog: about/changelog.md
       - License: about/license.md
-
 docs_dir: src_docs
 site_dir: docs
