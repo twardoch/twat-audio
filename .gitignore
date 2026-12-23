@@ -316,3 +316,13 @@ _private
 VERSION.txt
 dist/
 site/
+
+# Local agent and tool debris
+*.db
+.omc/
+.specstory/
+.cursor*
+.sisyphus/
+.codegraph/
+*.log
+llms.txt
