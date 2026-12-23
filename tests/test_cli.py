@@ -66,7 +66,10 @@ def test_verb_help_exits_zero(verb: str) -> None:
 def test_module_dry_run_keeps_numeric_path() -> None:
     result = _run("normalize", "2024_01", "out.wav", "--overwrite=false", "--dry-run")
     assert result.returncode == 0, result.stderr
-    assert result.stdout == "ffmpeg -hide_banner -n -i file:2024_01 -af loudnorm=I=-16:TP=-1.5:LRA=11 file:out.wav\n"
+    assert (
+        result.stdout
+        == "ffmpeg -hide_banner -v error -n -i file:2024_01 -af loudnorm=I=-16:TP=-1.5:LRA=11 file:out.wav\n"
+    )
 
 
 def test_standalone_normalize_keeps_typed_arguments(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -185,4 +188,23 @@ def test_failed_effect_reports_ffmpeg_error(audio_file: Path) -> None:
     assert result.stdout == ""
     assert "nonexistent_audio_filter" in result.stderr
     assert "Traceback" not in result.stderr
+    assert not output.exists()
+
+
+@pytest.mark.parametrize("verb", ["transcode", "silence-trim"])
+@pytest.mark.parametrize("extension", ["flac", "mp3", "m4a", "ogg", "opus"])
+def test_output_format_follows_extension(audio_file: Path, verb: str, extension: str) -> None:
+    output = audio_file.with_suffix(f".{extension}")
+    result = _run(verb, str(audio_file), str(output))
+    assert result.returncode == 0, result.stderr
+    subprocess.run(["ffmpeg", "-v", "error", "-i", output, "-f", "null", "-"], check=True)
+
+
+def test_incompatible_codec_reports_only_failure(audio_file: Path) -> None:
+    output = audio_file.with_suffix(".flac")
+    result = _run("transcode", str(audio_file), str(output), "--codec=pcm_s16le")
+    assert result.returncode != 0
+    assert "flac" in result.stderr.lower()
+    assert "Input #0" not in result.stderr and "Stream mapping" not in result.stderr
+    assert "Terminating thread" not in result.stderr
     assert not output.exists()

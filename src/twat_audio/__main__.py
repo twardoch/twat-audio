@@ -29,7 +29,7 @@ def _info(path: str) -> object:
 def _transcode(
     input_path: str,
     output_path: str,
-    codec: str = "pcm_s16le",
+    codec: str | None = None,
     *,
     overwrite: bool = False,
     dry_run: bool = False,

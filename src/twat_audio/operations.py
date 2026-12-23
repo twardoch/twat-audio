@@ -54,7 +54,8 @@ def trim_audio(
     args = ["-ss", f"{start:g}", "-i", file_arg(input_path)]
     if duration is not None:
         args += ["-t", f"{duration:g}"]
-    args += ["-c", "copy"]
+    if Path(input_path).suffix.lower() == Path(output_path).suffix.lower():
+        args += ["-c", "copy"]
     return _ffmpeg_to_file(args, [input_path], output_path, overwrite=overwrite, dry_run=dry_run)
 
 
@@ -62,12 +63,16 @@ def extract_audio(
     input_path: str | Path,
     output_path: str | Path,
     *,
-    codec: str = "pcm_s16le",
+    codec: str | None = None,
     overwrite: bool = False,
     dry_run: bool = False,
 ) -> CommandResult:
     """Extract audio from a media file."""
-    args = ["-i", file_arg(input_path), "-vn", "-acodec", codec]
+    args = ["-i", file_arg(input_path), "-vn"]
+    if codec is None and Path(output_path).suffix.lower() == ".wav":
+        codec = "pcm_s16le"
+    if codec is not None:
+        args += ["-acodec", codec]
     return _ffmpeg_to_file(args, [input_path], output_path, overwrite=overwrite, dry_run=dry_run)
 
 

@@ -30,7 +30,7 @@ def test_relative_paths_are_literal(name: str) -> None:
         assert command[-1] == f"file:{output}"
 
     command = replace_audio(f"{name}.mp4", source, output, dry_run=True).command
-    assert command[3:7] == ["-i", f"file:{name}.mp4", "-i", f"file:{source}"]
+    assert command[5:9] == ["-i", f"file:{name}.mp4", "-i", f"file:{source}"]
     assert command[-1] == f"file:{output}"
 
 
@@ -169,3 +169,10 @@ def test_ffmpeg_publishes_only_on_success(tmp_path: Path, fail: bool, overwrite:
         return
     assert out.read_bytes() == (b"keep" if fail else b"new")
     assert set(tmp_path.iterdir()) == {source, out}
+
+
+def test_extract_codec_defaults_and_override() -> None:
+    assert "-acodec" not in extract_audio("in.wav", "out.flac", dry_run=True).command
+    for codec, expected in [(None, "pcm_s16le"), ("pcm_s24le", "pcm_s24le")]:
+        command = extract_audio("in.flac", "out.WAV", codec=codec, dry_run=True).command
+        assert command[command.index("-acodec") + 1] == expected
