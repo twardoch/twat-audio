@@ -162,3 +162,23 @@ def test_resample_audio_when_overwrite_enabled_then_replaces_existing_file(dummy
     assert resample_audio(config, overwrite=True)["status"] == "success"
     with PedalboardAudioFile(str(output)) as audio:
         assert audio.samplerate == TARGET_SAMPLERATE_RESAMPLE
+
+
+def test_resample_failed_overwrite_preserves_output(dummy_wav_file: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    output = dummy_wav_file.with_name("existing.wav")
+    output.write_bytes(b"keep")
+
+    def open_audio(path: str, *args: object) -> PedalboardAudioFile:
+        if not args:
+            return PedalboardAudioFile(path)
+        target = Path(path)
+        target.write_bytes(b"partial")
+        assert target.parent == output.parent and target.suffix == output.suffix
+        msg = "write failed"
+        raise OSError(msg)
+
+    monkeypatch.setattr("pedalboard.io.AudioFile", open_audio)
+    with pytest.raises(OSError, match="write failed"):
+        resample_audio(AudioProcessConfig(dummy_wav_file, output), overwrite=True)
+    assert output.read_bytes() == b"keep"
+    assert set(output.parent.iterdir()) == {dummy_wav_file, output}

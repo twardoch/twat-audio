@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [3.0.0]
 
+### Fixed
+
+- Built-in CLI flags accept case-insensitive `true` and `false` and reject invalid boolean values.
+- Built-in audio operations refuse input aliases and preserve existing outputs if FFmpeg or resampling fails.
+
 ### Added
 
 - Verbs `fx`, `separate`, `detect` and `tools` run vexy-audioflexy (`vafx`, else `uvx`); `restore` runs `vexy-speakup run`.

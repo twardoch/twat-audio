@@ -89,7 +89,9 @@ twat-audio info input.wav
 twat-audio version
 ```
 
-The built-in file commands above never replace an existing output unless you pass `--overwrite` (`overwrite=True` in Python). `fx`, `separate`, `detect` and `restore` follow the child tool's own flags and overwrite rules; `restore` refuses an existing output unless you pass `--force`.
+The built-in file commands replace an existing output only with `--overwrite` (`overwrite=True` in Python). They refuse to overwrite an input, even through a link. If processing fails, the previous output stays intact.
+
+For `fx`, `separate`, `detect` and `restore`, the child program decides whether to overwrite files. Its own flags and rules apply.
 
 ## AI audio and speech restoration
 

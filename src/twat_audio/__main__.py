@@ -25,6 +25,21 @@ def _info(path: str) -> object:
     return audio_metadata(path)
 
 
+def _parse_bool(value: str) -> bool:
+    """Parse Fire flags before its default parser can coerce other literals."""
+    match value.lower():
+        case "true":
+            return True
+        case "false":
+            return False
+        case _:
+            sys.exit(f"Expected true or false, got {value!r}")
+
+
+_file_flags = fire.decorators.SetParseFns(overwrite=_parse_bool, dry_run=_parse_bool)
+
+
+@_file_flags
 def _transcode(
     input_path: str,
     output_path: str,
@@ -39,6 +54,7 @@ def _transcode(
     return extract_audio(input_path, output_path, codec=codec, overwrite=overwrite, dry_run=dry_run)
 
 
+@_file_flags
 def _normalize(
     input_path: str,
     output_path: str,
@@ -53,6 +69,7 @@ def _normalize(
     return normalize_audio(input_path, output_path, target_i=target_i, overwrite=overwrite, dry_run=dry_run)
 
 
+@_file_flags
 def _silence_trim(
     input_path: str,
     output_path: str,
@@ -68,6 +85,7 @@ def _silence_trim(
     return trim_audio(input_path, output_path, start=start, duration=duration, overwrite=overwrite, dry_run=dry_run)
 
 
+@fire.decorators.SetParseFns(overwrite=_parse_bool)
 def _resample(
     input_path: str,
     output_path: str,
@@ -81,6 +99,7 @@ def _resample(
     return resample_audio(AudioProcessConfig(input_path, output_path, samplerate), overwrite=overwrite)
 
 
+@_file_flags
 def _effect(
     input_path: str,
     output_path: str,
@@ -95,6 +114,7 @@ def _effect(
     return simple_effect(input_path, output_path, audio_filter, overwrite=overwrite, dry_run=dry_run)
 
 
+@_file_flags
 def _replace(
     video: str,
     audio: str,

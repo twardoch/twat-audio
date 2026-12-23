@@ -3,6 +3,8 @@
 
 from functools import partial
 from pathlib import Path
+from subprocess import CompletedProcess
+from unittest.mock import patch
 
 import pytest
 
@@ -63,3 +65,52 @@ def test_resample_when_output_exists_then_refuses_without_overwrite(tmp_path: Pa
     with pytest.raises(FileExistsError):
         resample_audio(AudioProcessConfig(source, out))
     assert out.read_bytes() == b"keep"
+
+
+@pytest.mark.parametrize("link", ["symlink", "hardlink"])
+@pytest.mark.parametrize("operation", ["normalize", "trim", "extract", "video", "audio", "effect", "resample"])
+def test_output_alias_refused_before_writing(tmp_path: Path, operation: str, link: str) -> None:
+    source, other, out = tmp_path / "in.wav", tmp_path / "other.wav", tmp_path / "out.wav"
+    source.write_bytes(b"keep")
+    other.touch()
+    if link == "symlink":
+        out.symlink_to(source)
+    else:
+        out.hardlink_to(source)
+    calls = {
+        "normalize": partial(normalize_audio, source, out),
+        "trim": partial(trim_audio, source, out),
+        "extract": partial(extract_audio, source, out),
+        "video": partial(replace_audio, source, other, out),
+        "audio": partial(replace_audio, other, source, out),
+        "effect": partial(simple_effect, source, out, "volume=1"),
+        "resample": partial(resample_audio, AudioProcessConfig(source, out)),
+    }
+    with patch("twat_audio.operations.run_ffmpeg") as run, patch("pedalboard.io.AudioFile") as audio:
+        with pytest.raises(FileExistsError, match="same file"):
+            calls[operation](overwrite=True)
+        run.assert_not_called()
+        audio.assert_not_called()
+    assert source.read_bytes() == b"keep"
+
+
+@pytest.mark.parametrize("fail", [True, False])
+def test_ffmpeg_overwrite_publishes_only_on_success(tmp_path: Path, fail: bool) -> None:
+    source, out = tmp_path / "in.wav", tmp_path / "out.wav"
+    source.touch()
+    out.write_bytes(b"keep")
+
+    def encode(command: list[str], **kwargs: object) -> CompletedProcess[str]:
+        target = Path(command[-1])
+        target.write_bytes(b"new")
+        assert target.parent == out.parent and target.suffix == out.suffix
+        return CompletedProcess(command, int(fail), "", "encoding failed")
+
+    with patch("twat_audio.ffmpeg.subprocess.run", side_effect=encode):
+        if fail:
+            with pytest.raises(RuntimeError, match="encoding failed"):
+                normalize_audio(source, out, overwrite=True)
+        else:
+            normalize_audio(source, out, overwrite=True)
+    assert out.read_bytes() == (b"keep" if fail else b"new")
+    assert set(tmp_path.iterdir()) == {source, out}

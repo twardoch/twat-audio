@@ -107,8 +107,9 @@ def test_normalize_when_output_exists_then_exits_cleanly(tmp_path: Path) -> None
     assert output.read_bytes() == b"keep"
 
 
-def test_resample_when_overwrite_flag_given_then_forwards_it(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(sys, "argv", ["twat-audio", "resample", "in.wav", "out.wav", "--overwrite"])
+@pytest.mark.parametrize("flag", ["--overwrite", "--overwrite=TrUe"])
+def test_resample_when_overwrite_flag_given_then_forwards_it(monkeypatch: pytest.MonkeyPatch, flag: str) -> None:
+    monkeypatch.setattr(sys, "argv", ["twat-audio", "resample", "in.wav", "out.wav", flag])
     with patch("twat_audio.operations.resample_audio", return_value=None) as resample:
         main()
     assert resample.call_args.kwargs["overwrite"] is True
@@ -118,3 +119,44 @@ def test_import_when_fresh_then_keeps_audio_dependencies_unloaded() -> None:
     code = "import sys, twat_audio; print(sorted({'pedalboard', 'numpy'}.intersection(sys.modules)))"
     result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
     assert result.stdout.strip() == "[]"
+
+
+@pytest.mark.parametrize(
+    ("verb", "operation", "args"),
+    [
+        ("normalize", "normalize_audio", []),
+        ("silence-trim", "trim_audio", []),
+        ("transcode", "extract_audio", []),
+        ("effect", "simple_effect", ["volume=2"]),
+        ("replace", "replace_audio", ["out.mp4"]),
+        ("resample", "resample_audio", []),
+    ],
+)
+def test_file_flags_parse_false(monkeypatch: pytest.MonkeyPatch, verb: str, operation: str, args: list[str]) -> None:
+    argv = ["twat-audio", verb, "in.wav", "other.wav", *args, "--overwrite=false"]
+    if verb != "resample":
+        argv.append("--dry_run=false")
+    monkeypatch.setattr(sys, "argv", argv)
+    with patch(f"twat_audio.operations.{operation}", return_value=None) as run:
+        main()
+    assert run.call_args.kwargs["overwrite"] is False
+    if verb != "resample":
+        assert run.call_args.kwargs["dry_run"] is False
+
+
+@pytest.mark.parametrize("flag", ["--overwrite=1", "--dry-run=maybe"])
+def test_invalid_boolean_stops_before_operation(monkeypatch: pytest.MonkeyPatch, flag: str) -> None:
+    monkeypatch.setattr(sys, "argv", ["twat-audio", "normalize", "in.wav", "out.wav", flag])
+    with patch("twat_audio.operations.normalize_audio", return_value=None) as run:
+        with pytest.raises(SystemExit, match="true or false"):
+            main()
+        run.assert_not_called()
+
+
+def test_restore_forwards_boolean_strings_unchanged(monkeypatch: pytest.MonkeyPatch) -> None:
+    args = ["input.wav", "--overwrite=false", "--dry_run=maybe"]
+    monkeypatch.setattr(sys, "argv", ["twat-audio", "restore", *args])
+    with patch("twat_audio.vexy.run_speakup", return_value=subprocess.CompletedProcess([], 0)) as run:
+        with pytest.raises(SystemExit):
+            main()
+        run.assert_called_once_with(args)

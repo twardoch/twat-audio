@@ -3,9 +3,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+import os
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import TYPE_CHECKING, Any
 
 from twat_audio.ffmpeg import CommandResult, probe_audio, run_ffmpeg
@@ -14,18 +17,45 @@ if TYPE_CHECKING:
     import numpy as np
 
 
-def _ensure_writable(output_path: str | Path, overwrite: bool) -> None:
-    """Refuse to replace an existing output unless asked."""
-    if not overwrite and Path(output_path).exists():
-        msg = f"Output file exists, pass overwrite to replace it: {output_path}"
+def _ensure_writable(output: Path, inputs: Sequence[str | Path], overwrite: bool) -> None:
+    """Check file identity before opening a writer or staging an overwrite."""
+    if not output.exists() and not output.is_symlink():
+        return
+    if not overwrite:
+        msg = f"Output file exists, pass overwrite to replace it: {output}"
         raise FileExistsError(msg)
+    for source in inputs:
+        if os.path.samefile(source, output):
+            msg = f"Input and output are the same file: {output}"
+            raise FileExistsError(msg)
 
 
-def _ffmpeg_to_file(args: Sequence[str], output_path: str | Path, *, overwrite: bool, dry_run: bool) -> CommandResult:
-    """Run ffmpeg writing `output_path`, which must not exist unless `overwrite`."""
-    if not dry_run:
-        _ensure_writable(output_path, overwrite)
-    return run_ffmpeg(["-y" if overwrite else "-n", *args, str(output_path)], dry_run=dry_run)
+@contextmanager
+def _output_target(output: Path, overwrite: bool) -> Iterator[Path]:
+    """Publish an overwrite only after the backend has closed its output."""
+    if not overwrite:
+        yield output
+        return
+    with NamedTemporaryFile(dir=output.parent, suffix=output.suffix, delete=False) as temp:
+        target = Path(temp.name)
+    try:
+        yield target
+        target.replace(output)
+    finally:
+        target.unlink(missing_ok=True)
+
+
+def _ffmpeg_to_file(
+    args: Sequence[str], inputs: Sequence[str | Path], output_path: str | Path, *, overwrite: bool, dry_run: bool
+) -> CommandResult:
+    """Preview the requested path or run ffmpeg with overwrite protection."""
+    command = ["-y" if overwrite else "-n", *args]
+    if dry_run:
+        return run_ffmpeg([*command, str(output_path)], dry_run=True)
+    output = Path(output_path)
+    _ensure_writable(output, inputs, overwrite)
+    with _output_target(output, overwrite) as target:
+        return run_ffmpeg([*command, str(target)])
 
 
 def normalize_audio(
@@ -38,7 +68,7 @@ def normalize_audio(
 ) -> CommandResult:
     """Normalize loudness with ffmpeg's loudnorm filter."""
     args = ["-i", str(input_path), "-af", f"loudnorm=I={target_i:g}:TP=-1.5:LRA=11"]
-    return _ffmpeg_to_file(args, output_path, overwrite=overwrite, dry_run=dry_run)
+    return _ffmpeg_to_file(args, [input_path], output_path, overwrite=overwrite, dry_run=dry_run)
 
 
 def trim_audio(
@@ -55,7 +85,7 @@ def trim_audio(
     if duration is not None:
         args += ["-t", f"{duration:g}"]
     args += ["-c", "copy"]
-    return _ffmpeg_to_file(args, output_path, overwrite=overwrite, dry_run=dry_run)
+    return _ffmpeg_to_file(args, [input_path], output_path, overwrite=overwrite, dry_run=dry_run)
 
 
 def extract_audio(
@@ -68,7 +98,7 @@ def extract_audio(
 ) -> CommandResult:
     """Extract audio from a media file."""
     args = ["-i", str(input_path), "-vn", "-acodec", codec]
-    return _ffmpeg_to_file(args, output_path, overwrite=overwrite, dry_run=dry_run)
+    return _ffmpeg_to_file(args, [input_path], output_path, overwrite=overwrite, dry_run=dry_run)
 
 
 def replace_audio(
@@ -82,7 +112,7 @@ def replace_audio(
     """Replace a media file's audio stream with a separate audio file."""
     args = ["-i", str(video_path), "-i", str(audio_path), "-map", "0:v:0", "-map", "1:a:0"]
     args += ["-c:v", "copy", "-shortest"]
-    return _ffmpeg_to_file(args, output_path, overwrite=overwrite, dry_run=dry_run)
+    return _ffmpeg_to_file(args, [video_path, audio_path], output_path, overwrite=overwrite, dry_run=dry_run)
 
 
 def simple_effect(
@@ -98,7 +128,7 @@ def simple_effect(
         msg = "effect filter must not be empty"
         raise ValueError(msg)
     args = ["-i", str(input_path), "-af", effect]
-    return _ffmpeg_to_file(args, output_path, overwrite=overwrite, dry_run=dry_run)
+    return _ffmpeg_to_file(args, [input_path], output_path, overwrite=overwrite, dry_run=dry_run)
 
 
 def audio_metadata(path: str | Path, *, dry_run: bool = False) -> dict[str, object] | CommandResult:
@@ -122,7 +152,7 @@ def resample_audio(config: AudioProcessConfig, *, overwrite: bool = False) -> di
     if not input_path.exists():
         msg = f"Input audio file not found: {input_path}"
         raise FileNotFoundError(msg)
-    _ensure_writable(output_path, overwrite)
+    _ensure_writable(output_path, [input_path], overwrite)
 
     from pedalboard.io import AudioFile  # noqa: PLC0415
 
@@ -136,7 +166,10 @@ def resample_audio(config: AudioProcessConfig, *, overwrite: bool = False) -> di
         audio = _resample_array(audio, original_samplerate, config.target_samplerate)
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    with AudioFile(str(output_path), "w", config.target_samplerate, audio.shape[0]) as target:
+    with (
+        _output_target(output_path, overwrite) as path,
+        AudioFile(str(path), "w", config.target_samplerate, audio.shape[0]) as target,
+    ):
         target.write(audio)
 
     return {
