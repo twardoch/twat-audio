@@ -58,6 +58,7 @@ src/twat_audio/
 tests/
   conftest.py               — sys.path setup for src layout
   test_twat_audio.py        — Pedalboard resampling tests
+  test_vexy.py              — adapter and passthrough tests (mocked)
   test_audio_operations.py  — ffmpeg command-construction tests (dry_run)
   test_cli.py               — CLI smoke tests via subprocess
 ```

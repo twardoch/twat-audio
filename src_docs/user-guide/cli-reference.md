@@ -127,7 +127,7 @@ twat-audio replace VIDEO AUDIO OUTPUT [--overwrite] [--dry-run]
 | `OUTPUT`    | —       | Output file with replaced audio |
 | `--dry-run` | `False` | Print command without executing |
 
-Existing output files are refused unless `--overwrite` is given.
+The commands above refuse an existing output file unless `--overwrite` is given. The verbs below are different: `fx`, `separate`, `detect` and `restore` follow the child tool's own flags and overwrite rules; `restore` refuses an existing output unless you pass `--force`.
 
 ## AI audio and speech restoration
 

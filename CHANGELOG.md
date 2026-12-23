@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Verbs `fx`, `separate`, `detect` and `tools` run vexy-audioflexy (`vafx`, else `uvx`); `restore` runs `vexy-speakup run`.
 - Public `run_audioflexy` and `list_tools`.
 - `speakup` extra (macOS).
-- `overwrite` option / `--overwrite` flag on every operation that writes a file.
+- `overwrite` option / `--overwrite` flag on every built-in operation that writes a file.
 
 ### Changed
 
