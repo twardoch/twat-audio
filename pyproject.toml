@@ -24,14 +24,12 @@ name = "twat-audio"
 dynamic = ["version"]
 description = "Audio processing plugin for TWAT"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 license = "MIT"
 keywords = ["audio", "processing", "twat-plugin"]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Programming Language :: Python",
-  "Programming Language :: Python :: 3.10",
-  "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: Implementation :: CPython",
@@ -39,9 +37,9 @@ classifiers = [
 ]
 
 dependencies = [
-  "twat>=1.8.1",
-  "pedalboard>=0.8.6", # Added pedalboard
   "fire>=0.6.0",
+  "numpy>=1.26",
+  "pedalboard>=0.8.6",
 ]
 
 [[project.authors]]
@@ -61,6 +59,11 @@ twat-audio-silence-trim = "twat_audio.__main__:cmd_silence_trim"
 twat-audio-resample = "twat_audio.__main__:cmd_resample"
 twat-audio-effect = "twat_audio.__main__:cmd_effect"
 twat-audio-replace = "twat_audio.__main__:cmd_replace"
+twat-audio-tools = "twat_audio.__main__:cmd_tools"
+twat-audio-restore = "twat_audio.__main__:cmd_restore"
+twat-audio-detect = "twat_audio.__main__:cmd_detect"
+twat-audio-separate = "twat_audio.__main__:cmd_separate"
+twat-audio-fx = "twat_audio.__main__:cmd_fx"
 
 [project.entry-points."twat.plugins"]
 audio = "twat_audio"
@@ -94,7 +97,7 @@ lint = ["ruff check src/twat_audio tests", "ruff format src/twat_audio tests"]
 
 # Python version matrix for testing
 [[tool.hatch.envs.all.matrix]]
-python = ["3.10", "3.11", "3.12"]
+python = ["3.12", "3.13"]
 
 # Linting environment configuration
 [tool.hatch.envs.lint]
@@ -112,7 +115,7 @@ typing = "mypy --install-types --non-interactive {args:src/twat_audio tests}"
 style = ["ruff check {args:.}", "ruff format {args:.}"]
 fmt = ["ruff format {args:.}", "ruff check --fix {args:.}"]
 fix = [
-  "find . -name '*.py' -exec pyupgrade --py310-plus {} +",
+  "find . -name '*.py' -exec pyupgrade --py312-plus {} +",
   "ruff check --fix --unsafe-fixes {args:.}",
   "ruff format {args:.}",
 ]
@@ -135,7 +138,7 @@ test = "pytest --cov=src/twat_audio --cov-report=xml"
 
 # Ruff (linter) configuration
 [tool.ruff]
-target-version = "py310"
+target-version = "py312"
 line-length = 120
 
 # Ruff lint rules configuration
@@ -199,7 +202,7 @@ ignore = [
 "tests/*" = ["S101"]
 
 [tool.mypy]
-python_version = "3.10"
+python_version = "3.12"
 warn_return_any = true
 warn_unused_configs = true
 disallow_untyped_defs = true
@@ -257,9 +260,11 @@ docs = [
   "pymdown-extensions>=10.0",
 ]
 
-all = ["twat>=1.8.1", "twat-mp[all]>=2.6.4"]
+# macOS only; used by `twat-audio restore`.
+speakup = ["vexy-speakup>=1.0.4; sys_platform == 'darwin'"]
+
+all = ["twat>=1.8.1", "vexy-speakup>=1.0.4; sys_platform == 'darwin'"]
 # Test environment configuration
-parallel = ["twat-mp[all]>=2.6.4"]
 [tool.hatch.envs.test]
 dependencies = [".[test]"]
 
@@ -267,8 +272,6 @@ dependencies = [".[test]"]
 [tool.hatch.envs.test.scripts]
 test = "python -m pytest -n auto {args:tests}"
 test-cov = "python -m pytest -n auto --cov-report=term-missing --cov-config=pyproject.toml --cov=src/twat_audio --cov=tests {args:tests}"
-bench = "python -m pytest -v -p no:briefcase tests/test_benchmark.py --benchmark-only"
-bench-save = "python -m pytest -v -p no:briefcase tests/test_benchmark.py --benchmark-only --benchmark-json=benchmark/results.json"
 
 #------------------------------------------------------------------------------
 # TESTING CONFIGURATION

@@ -1,4 +1,5 @@
 """Test suite for twat_audio."""
+# this_file: tests/test_twat_audio.py
 
 import importlib.metadata
 from pathlib import Path
@@ -9,7 +10,7 @@ from pedalboard.io import AudioFile as PedalboardAudioFile  # Alias to avoid con
 
 import twat_audio  # Ensure twat_audio itself is importable
 from twat_audio import __version__ as module_fallback_version  # Fallback for non-installed scenarios
-from twat_audio.twat_audio import AudioProcessConfig, resample_audio
+from twat_audio.operations import AudioProcessConfig, resample_audio
 
 ORIGINAL_SAMPLERATE = 44100.0
 TARGET_SAMPLERATE_RESAMPLE = 22050.0
