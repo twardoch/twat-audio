@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.0]
+
+### Added
+
+- Verbs `fx`, `separate`, `detect` and `tools` run vexy-audioflexy (`vafx`, else `uvx`); `restore` runs `vexy-speakup run`.
+- Public `run_audioflexy` and `list_tools`.
+- `speakup` extra (macOS).
+- `overwrite` option / `--overwrite` flag on every operation that writes a file.
+
+### Changed
+
+- Breaking: existing output files are no longer replaced by default.
+- Breaking: requires Python 3.12. `twat` moved from core dependencies to the `all` extra.
+- `resample_audio` and `AudioProcessConfig` moved to `twat_audio.operations`; Pedalboard and NumPy are imported only when resampling.
+
+### Removed
+
+- `generate_audio` (it called an API that `twat_genai` does not have) and the `twat_audio.twat_audio` module.
+- `resample_audio(debug=...)`, the `parallel` extra and the unused `twat-mp` dependency.
+
 ## [Unreleased]
 
 ### Added

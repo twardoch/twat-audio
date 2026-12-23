@@ -2,7 +2,7 @@
 
 **Audio processing utilities for the [twat](https://github.com/twardoch/twat) ecosystem.**
 
-`twat-audio` provides deterministic, file-level audio helpers built on two backends:
+`twat-audio` provides file-level audio helpers built on two local backends:
 
 - **[Pedalboard](https://github.com/spotify/pedalboard)** (Spotify) — fast, high-quality resampling via libsndfile/libresample.
 - **[ffmpeg](https://ffmpeg.org/)** — normalization, trimming, audio extraction, muxing, and arbitrary filter application.
@@ -11,7 +11,7 @@ Speech-specific concerns (STT, TTS, dubbing orchestration, transcript handling) 
 
 ## Requirements
 
-- Python 3.10+
+- Python 3.12+
 - `ffmpeg` and `ffprobe` on `PATH` (for all operations except `resample_audio`)
 
 ## Installation
@@ -55,7 +55,8 @@ trim_audio("speech.wav", "clip.wav", start=2.0, duration=5.0)
 | `replace_audio(video, audio, out)` | ffmpeg     | Replace audio track in video      |
 | `simple_effect(in, out, filter)`   | ffmpeg     | Apply any ffmpeg `-af` filter     |
 | `audio_metadata(path)`             | ffprobe    | Read media metadata as dict       |
-| `generate_audio(prompt, ...)`      | twat_genai | AI audio generation (optional)    |
+| `run_audioflexy(args)`             | vafx       | Run vexy-audioflexy               |
+| `list_tools(namespace=None)`       | vafx       | List vexy-audioflexy tools        |
 
 ## CLI
 
@@ -87,6 +88,25 @@ twat-audio info input.wav
 # Print version
 twat-audio version
 ```
+
+Existing output files are never replaced unless you pass `--overwrite` (`overwrite=True` in Python).
+
+## AI audio and speech restoration
+
+These verbs run other command lines and pass your arguments through unchanged, including the exit status.
+
+```bash
+twat-audio tools            # list vexy-audioflexy tools
+twat-audio tools fx         # one namespace: asr, fx or tts
+twat-audio fx TOOL ARGS...  # vafx tools run fx TOOL ARGS...
+twat-audio separate ARGS... # vafx tools separate ARGS...
+twat-audio detect ARGS...   # vafx tools detect ARGS...
+twat-audio restore INPUT ARGS...  # vexy-speakup run INPUT ARGS...
+```
+
+- `vafx` ([vexy-audioflexy](https://github.com/vexyart/vexy-audioflexy)) is taken from `PATH`; without it, `uvx --from git+https://github.com/vexyart/vexy-audioflexy vafx` is used. Its tools may download models on first use.
+- `restore` needs [vexy-speakup](https://pypi.org/project/vexy-speakup/), macOS only: `pip install 'twat-audio[speakup]'`.
+- `twat-audio VERB --help` shows local help. `twat-audio fx TOOL --help` asks the tool; for the batch verbs use `twat-audio separate -- --help`.
 
 ## Supported Formats
 

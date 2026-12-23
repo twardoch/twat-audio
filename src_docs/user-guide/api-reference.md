@@ -16,7 +16,8 @@ from twat_audio import (
     probe_audio,
     run_ffmpeg,
     run_command,
-    generate_audio,
+    list_tools,
+    run_audioflexy,
 )
 ```
 
@@ -51,7 +52,9 @@ In `dry_run=True` mode, `returncode` is `0` and `stdout`/`stderr` are empty stri
 
 ## Functions
 
-### `resample_audio(config, *, debug=False) -> dict`
+Functions that write a file raise `FileExistsError` if it exists, unless `overwrite=True`.
+
+### `resample_audio(config, *, overwrite=False) -> dict`
 
 Load an audio file, resample it, and save to the output path using Pedalboard.
 
@@ -59,23 +62,23 @@ Returns a dict with keys: `input_file`, `output_file`, `original_samplerate`, `t
 
 Raises `FileNotFoundError` if the input file does not exist.
 
-### `normalize_audio(input_path, output_path, *, target_i=-16.0, dry_run=False) -> CommandResult`
+### `normalize_audio(input_path, output_path, *, target_i=-16.0, overwrite=False, dry_run=False) -> CommandResult`
 
 Normalize loudness with ffmpeg's `loudnorm` filter (EBU R128 standard). `target_i` is the integrated loudness target in LUFS.
 
-### `trim_audio(input_path, output_path, *, start=0.0, duration=None, dry_run=False) -> CommandResult`
+### `trim_audio(input_path, output_path, *, start=0.0, duration=None, overwrite=False, dry_run=False) -> CommandResult`
 
 Trim an audio segment. `start` is the offset in seconds; `duration` is the clip length in seconds (omit to trim to end of file).
 
-### `extract_audio(input_path, output_path, *, codec='pcm_s16le', dry_run=False) -> CommandResult`
+### `extract_audio(input_path, output_path, *, codec='pcm_s16le', overwrite=False, dry_run=False) -> CommandResult`
 
 Extract audio from a media file. `codec` is any ffmpeg audio codec name.
 
-### `replace_audio(video_path, audio_path, output_path, *, dry_run=False) -> CommandResult`
+### `replace_audio(video_path, audio_path, output_path, *, overwrite=False, dry_run=False) -> CommandResult`
 
 Replace a media file's audio stream with a separate audio file. Video stream is stream-copied; output duration is the shortest of the two inputs.
 
-### `simple_effect(input_path, output_path, effect, *, dry_run=False) -> CommandResult`
+### `simple_effect(input_path, output_path, effect, *, overwrite=False, dry_run=False) -> CommandResult`
 
 Apply any ffmpeg `-af` filter expression. Raises `ValueError` if `effect` is blank.
 
@@ -95,6 +98,10 @@ Run `ffmpeg -hide_banner` with the provided argument list.
 
 Run an arbitrary command. Raises `RuntimeError` on non-zero exit.
 
-### `generate_audio(prompt, *, output_dir='generated_audio', **kwargs) -> Any`
+### `run_audioflexy(args, *, capture=False) -> subprocess.CompletedProcess[str]`
 
-Optional thin adapter to a `twat_genai` audio provider. Requires `twat-genai` to be installed. Raises `RuntimeError` if `twat_genai` is not available.
+Run `vafx` with `args` unchanged. `.args[0]` shows the launcher used (`vafx` or `uvx`). A non-zero exit is returned, not raised. Output streams to the terminal unless `capture=True`. Raises `RuntimeError` if neither `vafx` nor `uvx` is on `PATH`.
+
+### `list_tools(namespace=None) -> list[dict[str, str]]`
+
+Rows with `namespace`, `tool` and `kind`, optionally for one of `asr`, `fx`, `tts`.

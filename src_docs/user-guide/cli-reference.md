@@ -36,7 +36,7 @@ twat-audio info PATH
 Resample an audio file using Pedalboard (high-quality linear interpolation).
 
 ```
-twat-audio resample INPUT OUTPUT [--samplerate RATE]
+twat-audio resample INPUT OUTPUT [--samplerate RATE] [--overwrite]
 ```
 
 | Argument       | Default   | Description              |
@@ -50,7 +50,7 @@ twat-audio resample INPUT OUTPUT [--samplerate RATE]
 Normalize loudness with ffmpeg's `loudnorm` filter (EBU R128).
 
 ```
-twat-audio normalize INPUT OUTPUT [--target-i DB] [--dry-run]
+twat-audio normalize INPUT OUTPUT [--target-i DB] [--overwrite] [--dry-run]
 ```
 
 | Argument     | Default | Description                       |
@@ -65,7 +65,7 @@ twat-audio normalize INPUT OUTPUT [--target-i DB] [--dry-run]
 Trim an audio segment by time range.
 
 ```
-twat-audio silence-trim INPUT OUTPUT [--start S] [--duration D] [--dry-run]
+twat-audio silence-trim INPUT OUTPUT [--start S] [--duration D] [--overwrite] [--dry-run]
 ```
 
 | Argument     | Default | Description                                |
@@ -81,7 +81,7 @@ twat-audio silence-trim INPUT OUTPUT [--start S] [--duration D] [--dry-run]
 Extract (and optionally re-encode) audio from a media file.
 
 ```
-twat-audio transcode INPUT OUTPUT [--codec CODEC] [--dry-run]
+twat-audio transcode INPUT OUTPUT [--codec CODEC] [--overwrite] [--dry-run]
 ```
 
 | Argument    | Default     | Description                     |
@@ -96,7 +96,7 @@ twat-audio transcode INPUT OUTPUT [--codec CODEC] [--dry-run]
 Apply any ffmpeg audio filter string.
 
 ```
-twat-audio effect INPUT OUTPUT --audio-filter FILTER [--dry-run]
+twat-audio effect INPUT OUTPUT --audio-filter FILTER [--overwrite] [--dry-run]
 ```
 
 | Argument         | Default | Description                     |
@@ -117,7 +117,7 @@ twat-audio effect input.wav loud.wav --audio-filter "volume=2.0"
 Replace a media file's audio stream with a separate audio file.
 
 ```
-twat-audio replace VIDEO AUDIO OUTPUT [--dry-run]
+twat-audio replace VIDEO AUDIO OUTPUT [--overwrite] [--dry-run]
 ```
 
 | Argument    | Default | Description                     |
@@ -126,3 +126,22 @@ twat-audio replace VIDEO AUDIO OUTPUT [--dry-run]
 | `AUDIO`     | —       | Replacement audio file          |
 | `OUTPUT`    | —       | Output file with replaced audio |
 | `--dry-run` | `False` | Print command without executing |
+
+Existing output files are refused unless `--overwrite` is given.
+
+## AI audio and speech restoration
+
+These verbs run other command lines and pass your arguments through unchanged, including the exit status.
+
+```bash
+twat-audio tools            # list vexy-audioflexy tools
+twat-audio tools fx         # one namespace: asr, fx or tts
+twat-audio fx TOOL ARGS...  # vafx tools run fx TOOL ARGS...
+twat-audio separate ARGS... # vafx tools separate ARGS...
+twat-audio detect ARGS...   # vafx tools detect ARGS...
+twat-audio restore INPUT ARGS...  # vexy-speakup run INPUT ARGS...
+```
+
+- `vafx` ([vexy-audioflexy](https://github.com/vexyart/vexy-audioflexy)) is taken from `PATH`; without it, `uvx --from git+https://github.com/vexyart/vexy-audioflexy vafx` is used. Its tools may download models on first use.
+- `restore` needs [vexy-speakup](https://pypi.org/project/vexy-speakup/), macOS only: `pip install 'twat-audio[speakup]'`.
+- `twat-audio VERB --help` shows local help. `twat-audio fx TOOL --help` asks the tool; for the batch verbs use `twat-audio separate -- --help`.

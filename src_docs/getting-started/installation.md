@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Python 3.10 or later
+- Python 3.12 or later
 - `ffmpeg` and `ffprobe` on `PATH` (for all operations except `resample`)
 
 ## Install from PyPI
@@ -36,10 +36,10 @@ ffmpeg -version
 ffprobe -version
 ```
 
-## Optional: AI Audio Generation
-
-To use `generate_audio()`, install a `twat-genai` provider:
+## Optional: speech restoration (macOS)
 
 ```bash
-pip install "twat-audio[all]"
+pip install 'twat-audio[speakup]'
 ```
+
+`twat-audio fx`, `separate`, `detect` and `tools` need `vafx` or `uvx` on `PATH`.

@@ -4,7 +4,7 @@ See also [STYLE_GUIDE.md](../../STYLE_GUIDE.md) in the repository root.
 
 ## Python Version
 
-Target Python 3.10+. Use union syntax (`X | Y`) instead of `Optional[X]` or `Union[X, Y]`.
+Target Python 3.12+. Use union syntax (`X | Y`) instead of `Optional[X]` or `Union[X, Y]`.
 
 ## Type Hints
 

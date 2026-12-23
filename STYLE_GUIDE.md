@@ -4,7 +4,7 @@ This document describes the coding conventions for `twat-audio`. All contributio
 
 ## Python Version Target
 
-Python 3.10+. Use modern syntax:
+Python 3.12+. Use modern syntax:
 
 - Union types: `str | Path` not `Union[str, Path]`
 - Optional: `str | None` not `Optional[str]`

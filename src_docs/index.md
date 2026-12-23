@@ -20,7 +20,7 @@ Speech-specific concerns (STT, TTS, dubbing orchestration, transcript handling) 
 | Replace audio track in video      | ffmpeg          | `twat-audio replace`      |
 | Apply any ffmpeg filter           | ffmpeg          | `twat-audio effect`       |
 | Read media metadata               | ffprobe         | `twat-audio info`         |
-| AI audio generation (optional)    | twat-genai      | Python API only           |
+| AI tools and speech restoration | vafx, vexy-speakup | CLI verbs |
 
 ## Quick Example
 
