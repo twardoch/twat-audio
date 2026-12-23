@@ -11,6 +11,11 @@ from pathlib import Path
 from typing import Any
 
 
+def file_arg(path: str | Path) -> str:
+    """Keep local paths such as -clip.wav and 12:30.wav literal."""
+    return str(path) if Path(path).is_absolute() else f"file:{path}"
+
+
 @dataclass(frozen=True)
 class CommandResult:
     """Result from a command execution or dry run."""
@@ -40,7 +45,7 @@ def run_ffmpeg(args: Sequence[str], *, dry_run: bool = False) -> CommandResult:
 
 def probe_audio(path: str | Path, *, dry_run: bool = False) -> dict[str, Any] | CommandResult:
     """Return ffprobe JSON metadata for an audio/media file."""
-    command = ["ffprobe", "-hide_banner", "-v", "error", "-show_format", "-show_streams", "-of", "json", str(path)]
+    command = ["ffprobe", "-hide_banner", "-v", "error", "-show_format", "-show_streams", "-of", "json", file_arg(path)]
     result = run_command(command, dry_run=dry_run)
     if dry_run:
         return result

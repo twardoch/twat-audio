@@ -10,6 +10,8 @@ import pytest
 
 from twat_audio import (
     AudioProcessConfig,
+    CommandResult,
+    audio_metadata,
     extract_audio,
     normalize_audio,
     replace_audio,
@@ -17,6 +19,46 @@ from twat_audio import (
     simple_effect,
     trim_audio,
 )
+
+
+@pytest.mark.parametrize("name", ["12:30", "-clip", "file:example"])
+def test_relative_paths_are_literal(name: str) -> None:
+    source, output = f"{name}.wav", f"{name}-out.wav"
+    for operation in (normalize_audio, trim_audio, extract_audio, partial(simple_effect, effect="volume=1")):
+        command = operation(source, output, dry_run=True).command
+        assert command[command.index("-i") + 1] == f"file:{source}"
+        assert command[-1] == f"file:{output}"
+
+    command = replace_audio(f"{name}.mp4", source, output, dry_run=True).command
+    assert command[3:7] == ["-i", f"file:{name}.mp4", "-i", f"file:{source}"]
+    assert command[-1] == f"file:{output}"
+
+
+@pytest.mark.parametrize("name", ["12:30.wav", "-clip.wav", "file:example.wav"])
+def test_probe_uses_literal_path(name: str, tmp_path: Path) -> None:
+    for path, expected in [(name, f"file:{name}"), (tmp_path / name, str(tmp_path / name))]:
+        result = audio_metadata(path, dry_run=True)
+        assert isinstance(result, CommandResult)
+        assert result.command[-1] == expected
+
+
+def test_file_prefix_cannot_redirect_input(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    output = Path("example.wav")
+    output.write_bytes(b"keep")
+
+    def encode(command: list[str], **kwargs: object) -> CompletedProcess[str]:
+        source = command[command.index("-i") + 1].removeprefix("file:")
+        assert source == "file:example.wav"
+        assert not Path(source).exists()
+        return CompletedProcess(command, 1, "", "No such file or directory")
+
+    with (
+        patch("twat_audio.ffmpeg.subprocess.run", side_effect=encode),
+        pytest.raises(RuntimeError, match="No such file"),
+    ):
+        normalize_audio("file:example.wav", output, overwrite=True)
+    assert output.read_bytes() == b"keep"
 
 
 def test_normalize_trim_extract_replace_commands() -> None:

@@ -91,6 +91,8 @@ twat-audio info input.wav
 twat-audio version
 ```
 
+FFmpeg and ffprobe commands treat paths as literal local filenames. For example, `file:example.wav` names a file whose name includes `file:`. Dry runs show an extra `file:` prefix on relative paths.
+
 The built-in file commands replace an existing output only with `--overwrite` (`overwrite=True` in Python). They refuse to overwrite an input, even through a link. Dry runs check the same output rules without creating files. If processing fails, the previous output stays intact.
 
 For `fx`, `separate`, `detect` and `restore`, the child program decides whether to overwrite files. Its own flags and rules apply.

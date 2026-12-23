@@ -66,7 +66,7 @@ def test_verb_help_exits_zero(verb: str) -> None:
 def test_module_dry_run_keeps_numeric_path() -> None:
     result = _run("normalize", "2024_01", "out.wav", "--overwrite=false", "--dry-run")
     assert result.returncode == 0, result.stderr
-    assert shlex.split(result.stdout)[:5] == ["ffmpeg", "-hide_banner", "-n", "-i", "2024_01"]
+    assert shlex.split(result.stdout)[:5] == ["ffmpeg", "-hide_banner", "-n", "-i", "file:2024_01"]
 
 
 def test_standalone_normalize_keeps_typed_arguments(monkeypatch: pytest.MonkeyPatch) -> None:

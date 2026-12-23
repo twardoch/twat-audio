@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any
 
 from twat.common.files import atomic_output, check_output
 
-from twat_audio.ffmpeg import CommandResult, probe_audio, run_ffmpeg
+from twat_audio.ffmpeg import CommandResult, file_arg, probe_audio, run_ffmpeg
 
 if TYPE_CHECKING:
     import numpy as np
@@ -22,10 +22,10 @@ def _ffmpeg_to_file(
     """Preview the requested path or run ffmpeg with overwrite protection."""
     if dry_run:
         check_output(output_path, inputs, overwrite=overwrite)
-        return run_ffmpeg(["-y" if overwrite else "-n", *args, str(output_path)], dry_run=True)
+        return run_ffmpeg(["-y" if overwrite else "-n", *args, file_arg(output_path)], dry_run=True)
     with atomic_output(output_path, inputs=inputs, overwrite=overwrite) as target:
         # FFmpeg must overwrite the empty staging file even for a new destination.
-        return run_ffmpeg(["-y", *args, str(target)])
+        return run_ffmpeg(["-y", *args, file_arg(target)])
 
 
 def normalize_audio(
@@ -37,7 +37,7 @@ def normalize_audio(
     dry_run: bool = False,
 ) -> CommandResult:
     """Normalize loudness with ffmpeg's loudnorm filter."""
-    args = ["-i", str(input_path), "-af", f"loudnorm=I={target_i:g}:TP=-1.5:LRA=11"]
+    args = ["-i", file_arg(input_path), "-af", f"loudnorm=I={target_i:g}:TP=-1.5:LRA=11"]
     return _ffmpeg_to_file(args, [input_path], output_path, overwrite=overwrite, dry_run=dry_run)
 
 
@@ -51,7 +51,7 @@ def trim_audio(
     dry_run: bool = False,
 ) -> CommandResult:
     """Trim an audio segment."""
-    args = ["-ss", f"{start:g}", "-i", str(input_path)]
+    args = ["-ss", f"{start:g}", "-i", file_arg(input_path)]
     if duration is not None:
         args += ["-t", f"{duration:g}"]
     args += ["-c", "copy"]
@@ -67,7 +67,7 @@ def extract_audio(
     dry_run: bool = False,
 ) -> CommandResult:
     """Extract audio from a media file."""
-    args = ["-i", str(input_path), "-vn", "-acodec", codec]
+    args = ["-i", file_arg(input_path), "-vn", "-acodec", codec]
     return _ffmpeg_to_file(args, [input_path], output_path, overwrite=overwrite, dry_run=dry_run)
 
 
@@ -80,7 +80,7 @@ def replace_audio(
     dry_run: bool = False,
 ) -> CommandResult:
     """Replace a media file's audio stream with a separate audio file."""
-    args = ["-i", str(video_path), "-i", str(audio_path), "-map", "0:v:0", "-map", "1:a:0"]
+    args = ["-i", file_arg(video_path), "-i", file_arg(audio_path), "-map", "0:v:0", "-map", "1:a:0"]
     args += ["-c:v", "copy", "-shortest"]
     return _ffmpeg_to_file(args, [video_path, audio_path], output_path, overwrite=overwrite, dry_run=dry_run)
 
@@ -97,7 +97,7 @@ def simple_effect(
     if not effect.strip():
         msg = "effect filter must not be empty"
         raise ValueError(msg)
-    args = ["-i", str(input_path), "-af", effect]
+    args = ["-i", file_arg(input_path), "-af", effect]
     return _ffmpeg_to_file(args, [input_path], output_path, overwrite=overwrite, dry_run=dry_run)
 
 
