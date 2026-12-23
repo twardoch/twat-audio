@@ -1,8 +1,9 @@
 # this_file: tests/test_cli.py
-"""CLI smoke tests for twat-audio Fire entry points."""
+"""CLI smoke tests for twat-audio entry points."""
 
 from __future__ import annotations
 
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -10,7 +11,8 @@ from unittest.mock import patch
 
 import pytest
 
-from twat_audio.__main__ import main
+from twat_audio import main
+from twat_audio.__main__ import cmd_normalize
 
 
 def _run(*args: str) -> subprocess.CompletedProcess[str]:
@@ -55,46 +57,24 @@ def test_version_prints_semver() -> None:
     assert "." in out, f"Expected semver, got: {out!r}"
 
 
-def test_info_help_exits_zero() -> None:
-    """twat_audio info --help exits 0."""
-    result = _run("info", "--help")
+@pytest.mark.parametrize("verb", ["info", "transcode", "normalize", "silence-trim", "resample", "effect", "replace"])
+def test_verb_help_exits_zero(verb: str) -> None:
+    result = _run(verb, "--help")
     assert result.returncode == 0, result.stderr
 
 
-def test_transcode_help_exits_zero() -> None:
-    """twat_audio transcode --help exits 0."""
-    result = _run("transcode", "--help")
+def test_module_dry_run_keeps_numeric_path() -> None:
+    result = _run("normalize", "2024_01", "out.wav", "--overwrite=false", "--dry-run")
     assert result.returncode == 0, result.stderr
+    assert shlex.split(result.stdout)[:5] == ["ffmpeg", "-hide_banner", "-n", "-i", "2024_01"]
 
 
-def test_normalize_help_exits_zero() -> None:
-    """twat_audio normalize --help exits 0."""
-    result = _run("normalize", "--help")
-    assert result.returncode == 0, result.stderr
-
-
-def test_silence_trim_help_exits_zero() -> None:
-    """twat_audio silence-trim --help exits 0."""
-    result = _run("silence-trim", "--help")
-    assert result.returncode == 0, result.stderr
-
-
-def test_resample_help_exits_zero() -> None:
-    """twat_audio resample --help exits 0."""
-    result = _run("resample", "--help")
-    assert result.returncode == 0, result.stderr
-
-
-def test_effect_help_exits_zero() -> None:
-    """twat_audio effect --help exits 0."""
-    result = _run("effect", "--help")
-    assert result.returncode == 0, result.stderr
-
-
-def test_replace_help_exits_zero() -> None:
-    """twat_audio replace --help exits 0."""
-    result = _run("replace", "--help")
-    assert result.returncode == 0, result.stderr
+def test_standalone_normalize_keeps_typed_arguments(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, "argv", ["twat-audio-normalize", "2024_01", "out.wav", "--overwrite=false"])
+    with patch("twat_audio.operations.normalize_audio", return_value=None) as run:
+        cmd_normalize()
+    assert run.call_args.args == ("2024_01", "out.wav")
+    assert run.call_args.kwargs["overwrite"] is False
 
 
 def test_normalize_when_output_exists_then_exits_cleanly(tmp_path: Path) -> None:
@@ -102,7 +82,7 @@ def test_normalize_when_output_exists_then_exits_cleanly(tmp_path: Path) -> None
     output.write_bytes(b"keep")
     result = _run("normalize", "input.wav", str(output))
     assert result.returncode != 0
-    assert "Output file exists" in result.stderr
+    assert "Output exists" in result.stderr
     assert "Traceback" not in result.stderr
     assert output.read_bytes() == b"keep"
 
@@ -144,18 +124,26 @@ def test_file_flags_parse_false(monkeypatch: pytest.MonkeyPatch, verb: str, oper
         assert run.call_args.kwargs["dry_run"] is False
 
 
-@pytest.mark.parametrize("flag", ["--overwrite=1", "--dry-run=maybe"])
-def test_invalid_boolean_stops_before_operation(monkeypatch: pytest.MonkeyPatch, flag: str) -> None:
+@pytest.mark.parametrize("flag", ["--overwrite=1", "--dry-run=maybe", "--unknown", "-o"])
+def test_invalid_option_stops_before_operation(monkeypatch: pytest.MonkeyPatch, flag: str) -> None:
     monkeypatch.setattr(sys, "argv", ["twat-audio", "normalize", "in.wav", "out.wav", flag])
     with patch("twat_audio.operations.normalize_audio", return_value=None) as run:
-        with pytest.raises(SystemExit, match="true or false"):
+        with pytest.raises(SystemExit) as caught:
             main()
+        assert caught.value.code == 2
+        run.assert_not_called()
+
+
+def test_help_with_complete_command_skips_operation(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, "argv", ["twat-audio", "normalize", "in.wav", "out.wav", "--help"])
+    with patch("twat_audio.operations.normalize_audio", return_value=None) as run:
+        main()
         run.assert_not_called()
 
 
 def test_restore_forwards_boolean_strings_unchanged(monkeypatch: pytest.MonkeyPatch) -> None:
     args = ["input.wav", "--overwrite=false", "--dry_run=maybe"]
-    monkeypatch.setattr(sys, "argv", ["twat-audio", "restore", *args])
+    monkeypatch.setattr(sys, "argv", ["twat-audio", "restore", "--", *args])
     with patch("twat_audio.vexy.run_speakup", return_value=subprocess.CompletedProcess([], 0)) as run:
         with pytest.raises(SystemExit):
             main()

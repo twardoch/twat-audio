@@ -43,7 +43,6 @@ def test_simple_effect_builds_filter_command() -> None:
 @pytest.mark.parametrize("operation", ["normalize", "trim", "extract", "replace", "effect"])
 def test_operation_when_output_exists_then_refuses_without_overwrite(tmp_path: Path, operation: str) -> None:
     out = tmp_path / "out.wav"
-    out.write_bytes(b"keep")
     calls = {
         "normalize": partial(normalize_audio, "in.wav", out),
         "trim": partial(trim_audio, "in.wav", out),
@@ -51,11 +50,16 @@ def test_operation_when_output_exists_then_refuses_without_overwrite(tmp_path: P
         "replace": partial(replace_audio, "in.mp4", "in.wav", out),
         "effect": partial(simple_effect, "in.wav", out, "volume=1"),
     }
+    preview = calls[operation](dry_run=True).command
+    assert "-n" in preview and preview[-1] == str(out)
+    assert not out.exists()
+    out.write_bytes(b"keep")
     with pytest.raises(FileExistsError):
         calls[operation]()
-    assert out.read_bytes() == b"keep"
+    with pytest.raises(FileExistsError):
+        calls[operation](dry_run=True)
     assert "-y" in calls[operation](overwrite=True, dry_run=True).command
-    assert "-n" in calls[operation](dry_run=True).command
+    assert out.read_bytes() == b"keep"
 
 
 def test_resample_when_output_exists_then_refuses_without_overwrite(tmp_path: Path) -> None:
@@ -87,21 +91,27 @@ def test_output_alias_refused_before_writing(tmp_path: Path, operation: str, lin
         "resample": partial(resample_audio, AudioProcessConfig(source, out)),
     }
     with patch("twat_audio.operations.run_ffmpeg") as run, patch("pedalboard.io.AudioFile") as audio:
-        with pytest.raises(FileExistsError, match="same file"):
+        with pytest.raises(ValueError, match="also an input"):
             calls[operation](overwrite=True)
+        if operation != "resample":
+            with pytest.raises(ValueError, match="also an input"):
+                calls[operation](overwrite=True, dry_run=True)
         run.assert_not_called()
         audio.assert_not_called()
     assert source.read_bytes() == b"keep"
 
 
 @pytest.mark.parametrize("fail", [True, False])
-def test_ffmpeg_overwrite_publishes_only_on_success(tmp_path: Path, fail: bool) -> None:
+@pytest.mark.parametrize("overwrite", [True, False])
+def test_ffmpeg_publishes_only_on_success(tmp_path: Path, fail: bool, overwrite: bool) -> None:
     source, out = tmp_path / "in.wav", tmp_path / "out.wav"
     source.touch()
-    out.write_bytes(b"keep")
+    if overwrite:
+        out.write_bytes(b"keep")
 
     def encode(command: list[str], **kwargs: object) -> CompletedProcess[str]:
         target = Path(command[-1])
+        assert target != out and target.exists() and "-y" in command
         target.write_bytes(b"new")
         assert target.parent == out.parent and target.suffix == out.suffix
         return CompletedProcess(command, int(fail), "", "encoding failed")
@@ -109,8 +119,11 @@ def test_ffmpeg_overwrite_publishes_only_on_success(tmp_path: Path, fail: bool) 
     with patch("twat_audio.ffmpeg.subprocess.run", side_effect=encode):
         if fail:
             with pytest.raises(RuntimeError, match="encoding failed"):
-                normalize_audio(source, out, overwrite=True)
+                normalize_audio(source, out, overwrite=overwrite)
         else:
-            normalize_audio(source, out, overwrite=True)
+            normalize_audio(source, out, overwrite=overwrite)
+    if fail and not overwrite:
+        assert set(tmp_path.iterdir()) == {source}
+        return
     assert out.read_bytes() == (b"keep" if fail else b"new")
     assert set(tmp_path.iterdir()) == {source, out}

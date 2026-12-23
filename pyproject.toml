@@ -37,7 +37,7 @@ classifiers = [
 ]
 
 dependencies = [
-  "fire>=0.6.0",
+  "twat>=3.0.0",
   "numpy>=1.26",
   "pedalboard>=0.8.6",
 ]
@@ -263,7 +263,7 @@ docs = [
 # macOS only; used by `twat-audio restore`.
 speakup = ["vexy-speakup>=1.0.4; sys_platform == 'darwin'"]
 
-all = ["twat>=1.8.1", "vexy-speakup>=1.0.4; sys_platform == 'darwin'"]
+all = ["vexy-speakup>=1.0.4; sys_platform == 'darwin'"]
 # Test environment configuration
 [tool.hatch.envs.test]
 dependencies = [".[test]"]

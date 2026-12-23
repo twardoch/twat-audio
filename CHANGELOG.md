@@ -22,7 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Breaking: existing output files are no longer replaced by default.
-- Breaking: requires Python 3.12. `twat` moved from core dependencies to the `all` extra.
+- Requires Python 3.12+ and `twat>=3.0.0`. The host supplies Fire.
+- All entry points preserve numeric-looking paths and validate the full command before running it. Unknown or repeated options and one-letter shortcuts are rejected. `-h` and `--help` show local help without running the command.
+- Put child options after `--`, as in `twat-audio fx TOOL -- --help`. The launcher consumes the separator.
+- FFmpeg dry runs print the command and check the destination. Built-in writes stage new files and replacements before publication. An output that aliases an input raises `ValueError` even with overwrite enabled.
 - `resample_audio` and `AudioProcessConfig` moved to `twat_audio.operations`; Pedalboard and NumPy are imported only when resampling.
 
 ### Removed

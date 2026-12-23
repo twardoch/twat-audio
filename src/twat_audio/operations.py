@@ -3,13 +3,12 @@
 
 from __future__ import annotations
 
-import os
-from collections.abc import Iterator, Sequence
-from contextlib import contextmanager
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from tempfile import NamedTemporaryFile
 from typing import TYPE_CHECKING, Any
+
+from twat.common.files import atomic_output, check_output
 
 from twat_audio.ffmpeg import CommandResult, probe_audio, run_ffmpeg
 
@@ -17,45 +16,16 @@ if TYPE_CHECKING:
     import numpy as np
 
 
-def _ensure_writable(output: Path, inputs: Sequence[str | Path], overwrite: bool) -> None:
-    """Check file identity before opening a writer or staging an overwrite."""
-    if not output.exists() and not output.is_symlink():
-        return
-    if not overwrite:
-        msg = f"Output file exists, pass overwrite to replace it: {output}"
-        raise FileExistsError(msg)
-    for source in inputs:
-        if os.path.samefile(source, output):
-            msg = f"Input and output are the same file: {output}"
-            raise FileExistsError(msg)
-
-
-@contextmanager
-def _output_target(output: Path, overwrite: bool) -> Iterator[Path]:
-    """Publish an overwrite only after the backend has closed its output."""
-    if not overwrite:
-        yield output
-        return
-    with NamedTemporaryFile(dir=output.parent, suffix=output.suffix, delete=False) as temp:
-        target = Path(temp.name)
-    try:
-        yield target
-        target.replace(output)
-    finally:
-        target.unlink(missing_ok=True)
-
-
 def _ffmpeg_to_file(
     args: Sequence[str], inputs: Sequence[str | Path], output_path: str | Path, *, overwrite: bool, dry_run: bool
 ) -> CommandResult:
     """Preview the requested path or run ffmpeg with overwrite protection."""
-    command = ["-y" if overwrite else "-n", *args]
     if dry_run:
-        return run_ffmpeg([*command, str(output_path)], dry_run=True)
-    output = Path(output_path)
-    _ensure_writable(output, inputs, overwrite)
-    with _output_target(output, overwrite) as target:
-        return run_ffmpeg([*command, str(target)])
+        check_output(output_path, inputs, overwrite=overwrite)
+        return run_ffmpeg(["-y" if overwrite else "-n", *args, str(output_path)], dry_run=True)
+    with atomic_output(output_path, inputs=inputs, overwrite=overwrite) as target:
+        # FFmpeg must overwrite the empty staging file even for a new destination.
+        return run_ffmpeg(["-y", *args, str(target)])
 
 
 def normalize_audio(
@@ -148,11 +118,10 @@ class AudioProcessConfig:
 def resample_audio(config: AudioProcessConfig, *, overwrite: bool = False) -> dict[str, Any]:
     """Resample an audio file with Pedalboard and linear interpolation."""
     input_path = Path(config.input_file)
-    output_path = Path(config.output_file)
     if not input_path.exists():
         msg = f"Input audio file not found: {input_path}"
         raise FileNotFoundError(msg)
-    _ensure_writable(output_path, [input_path], overwrite)
+    output_path = check_output(config.output_file, [input_path], overwrite=overwrite)
 
     from pedalboard.io import AudioFile  # noqa: PLC0415
 
@@ -165,9 +134,8 @@ def resample_audio(config: AudioProcessConfig, *, overwrite: bool = False) -> di
     if original_samplerate != config.target_samplerate:
         audio = _resample_array(audio, original_samplerate, config.target_samplerate)
 
-    output_path.parent.mkdir(parents=True, exist_ok=True)
     with (
-        _output_target(output_path, overwrite) as path,
+        atomic_output(output_path, inputs=[input_path], overwrite=overwrite) as path,
         AudioFile(str(path), "w", config.target_samplerate, audio.shape[0]) as target,
     ):
         target.write(audio)

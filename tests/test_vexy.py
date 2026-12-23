@@ -98,11 +98,11 @@ def test_run_speakup_when_missing_then_names_extra(monkeypatch: pytest.MonkeyPat
 @pytest.mark.parametrize(
     ("argv", "expected"),
     [
-        (["fx", "tool", "--help"], ["/bin/vafx", "tools", "run", "fx", "tool", "--help"]),
-        (["separate", "x.wav", "--n=2"], ["/bin/vafx", "tools", "separate", "x.wav", "--n=2"]),
+        (["fx", "tool", "--", "--help"], ["/bin/vafx", "tools", "run", "fx", "tool", "--help"]),
+        (["separate", "x.wav", "--", "--n=2"], ["/bin/vafx", "tools", "separate", "x.wav", "--n=2"]),
         (["separate"], ["/bin/vafx", "tools", "separate"]),
-        (["detect", "--", "--help"], ["/bin/vafx", "tools", "detect", "--", "--help"]),
-        (["restore", "in.wav", "--force"], ["/bin/vexy-speakup", "run", "in.wav", "--force"]),
+        (["detect", "--", "--help"], ["/bin/vafx", "tools", "detect", "--help"]),
+        (["restore", "in.wav", "--", "--force"], ["/bin/vexy-speakup", "run", "in.wav", "--force"]),
     ],
 )
 def test_main_when_passthrough_verb_then_forwards_argv(
@@ -130,16 +130,30 @@ def test_script_entry_when_child_fails_then_keeps_exit_status(
 @pytest.mark.parametrize("verb", ["fx", "separate", "detect", "restore"])
 def test_main_when_verb_help_then_no_child_runs(runner: Recorder, monkeypatch: pytest.MonkeyPatch, verb: str) -> None:
     monkeypatch.setattr(sys, "argv", ["twat-audio", verb, "--help"])
-    with pytest.raises(SystemExit) as caught:
-        main()
-    assert caught.value.code == 0
+    main()
     assert runner.calls == []
 
 
-def test_tools_verb_when_namespace_unknown_then_exits_with_message(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("option", ["--help", "--unknown"])
+def test_fx_script_checks_options_before_launch(runner: Recorder, monkeypatch: pytest.MonkeyPatch, option: str) -> None:
+    monkeypatch.setattr(sys, "argv", ["twat-audio-fx", "tool", option])
+    if option == "--help":
+        cmd_fx()
+    else:
+        with pytest.raises(SystemExit) as caught:
+            cmd_fx()
+        assert caught.value.code == 2
+    assert runner.calls == []
+
+
+def test_tools_verb_when_namespace_unknown_then_exits_with_message(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     monkeypatch.setattr(sys, "argv", ["twat-audio", "tools", "bogus"])
-    with pytest.raises(SystemExit, match="Unknown namespace"):
+    with pytest.raises(SystemExit) as caught:
         main()
+    assert caught.value.code == 1
+    assert "Unknown namespace" in capsys.readouterr().err
 
 
 def test_tools_when_listing_succeeds_then_prints_tools(
@@ -154,10 +168,10 @@ def test_tools_when_listing_succeeds_then_prints_tools(
 @pytest.mark.parametrize("verb", ["fx", "restore", "tools"])
 @pytest.mark.parametrize(
     ("error", "status"),
-    [(OSError("permission denied"), "Could not launch child process: permission denied"), (KeyboardInterrupt(), 130)],
+    [(OSError("permission denied"), 1), (KeyboardInterrupt(), 130)],
 )
 def test_main_when_child_launch_fails_then_exits_cleanly(
-    monkeypatch: pytest.MonkeyPatch, verb: str, error: BaseException, status: str | int
+    monkeypatch: pytest.MonkeyPatch, verb: str, error: BaseException, status: int, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setattr(vexy.shutil, "which", lambda name: f"/bin/{name}")
     monkeypatch.setattr(vexy.subprocess, "run", Mock(side_effect=error))
@@ -165,3 +179,5 @@ def test_main_when_child_launch_fails_then_exits_cleanly(
     with pytest.raises(SystemExit) as caught:
         main()
     assert caught.value.code == status
+    if isinstance(error, OSError):
+        assert str(error) in capsys.readouterr().err
