@@ -33,12 +33,12 @@ def _transcode(
     *,
     overwrite: bool = False,
     dry_run: bool = False,
-) -> object:
+) -> str:
     """Extract/transcode audio from a media file."""
     from twat_audio.operations import extract_audio  # noqa: PLC0415
 
     result = extract_audio(input_path, output_path, codec=codec, overwrite=overwrite, dry_run=dry_run)
-    return shlex.join(result.command) if dry_run else result
+    return shlex.join(result.command) if dry_run else output_path
 
 
 def _normalize(
@@ -48,12 +48,12 @@ def _normalize(
     *,
     overwrite: bool = False,
     dry_run: bool = False,
-) -> object:
+) -> str:
     """Normalize loudness with ffmpeg's loudnorm filter."""
     from twat_audio.operations import normalize_audio  # noqa: PLC0415
 
     result = normalize_audio(input_path, output_path, target_i=target_i, overwrite=overwrite, dry_run=dry_run)
-    return shlex.join(result.command) if dry_run else result
+    return shlex.join(result.command) if dry_run else output_path
 
 
 def _silence_trim(
@@ -64,12 +64,12 @@ def _silence_trim(
     *,
     overwrite: bool = False,
     dry_run: bool = False,
-) -> object:
+) -> str:
     """Trim an audio segment."""
     from twat_audio.operations import trim_audio  # noqa: PLC0415
 
     result = trim_audio(input_path, output_path, start=start, duration=duration, overwrite=overwrite, dry_run=dry_run)
-    return shlex.join(result.command) if dry_run else result
+    return shlex.join(result.command) if dry_run else output_path
 
 
 def _resample(
@@ -78,11 +78,12 @@ def _resample(
     samplerate: float = 22050.0,
     *,
     overwrite: bool = False,
-) -> object:
+) -> str:
     """Resample an audio file with Pedalboard."""
     from twat_audio.operations import AudioProcessConfig, resample_audio  # noqa: PLC0415
 
-    return resample_audio(AudioProcessConfig(input_path, output_path, samplerate), overwrite=overwrite)
+    resample_audio(AudioProcessConfig(input_path, output_path, samplerate), overwrite=overwrite)
+    return output_path
 
 
 def _effect(
@@ -92,12 +93,12 @@ def _effect(
     *,
     overwrite: bool = False,
     dry_run: bool = False,
-) -> object:
+) -> str:
     """Apply a caller-provided ffmpeg audio filter string."""
     from twat_audio.operations import simple_effect  # noqa: PLC0415
 
     result = simple_effect(input_path, output_path, audio_filter, overwrite=overwrite, dry_run=dry_run)
-    return shlex.join(result.command) if dry_run else result
+    return shlex.join(result.command) if dry_run else output_path
 
 
 def _replace(
@@ -107,12 +108,12 @@ def _replace(
     *,
     overwrite: bool = False,
     dry_run: bool = False,
-) -> object:
+) -> str:
     """Replace a media file's audio stream with a separate audio file."""
     from twat_audio.operations import replace_audio  # noqa: PLC0415
 
     result = replace_audio(video, audio, output_path, overwrite=overwrite, dry_run=dry_run)
-    return shlex.join(result.command) if dry_run else result
+    return shlex.join(result.command) if dry_run else output_path
 
 
 def _exit_with(code: int) -> NoReturn:

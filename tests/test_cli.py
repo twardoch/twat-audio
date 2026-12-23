@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-import shlex
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -66,7 +66,7 @@ def test_verb_help_exits_zero(verb: str) -> None:
 def test_module_dry_run_keeps_numeric_path() -> None:
     result = _run("normalize", "2024_01", "out.wav", "--overwrite=false", "--dry-run")
     assert result.returncode == 0, result.stderr
-    assert shlex.split(result.stdout)[:5] == ["ffmpeg", "-hide_banner", "-n", "-i", "file:2024_01"]
+    assert result.stdout == "ffmpeg -hide_banner -n -i file:2024_01 -af loudnorm=I=-16:TP=-1.5:LRA=11 file:out.wav\n"
 
 
 def test_standalone_normalize_keeps_typed_arguments(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -148,3 +148,41 @@ def test_restore_forwards_boolean_strings_unchanged(monkeypatch: pytest.MonkeyPa
         with pytest.raises(SystemExit):
             main()
         run.assert_called_once_with(args)
+
+
+@pytest.fixture
+def audio_file(tmp_path: Path) -> Path:
+    if not shutil.which("ffmpeg"):
+        pytest.skip("ffmpeg is required to generate local media and test CLI output")
+    audio = tmp_path / "input.wav"
+    subprocess.run(["ffmpeg", "-f", "lavfi", "-i", "sine=duration=0.25", audio], check=True, capture_output=True)
+    return audio
+
+
+@pytest.mark.parametrize("standalone", [False, True])
+@pytest.mark.parametrize("verb", ["normalize", "silence-trim", "transcode", "effect", "replace", "resample"])
+def test_file_command_prints_only_destination(audio_file: Path, verb: str, standalone: bool) -> None:
+    command = [f"twat-audio-{verb}"] if standalone else ["twat-audio", verb]
+    output = audio_file.with_name("written file.wav")
+    if verb == "replace":
+        video = audio_file.with_suffix(".avi")
+        subprocess.run(["ffmpeg", "-f", "lavfi", "-i", "color=s=32x32:d=0.25", video], check=True, capture_output=True)
+        command.append(str(video))
+        output = output.with_suffix(".mov")
+    command.extend([str(audio_file), str(output)])
+    if verb == "effect":
+        command.append("volume=0.5")
+    result = subprocess.run(command, capture_output=True, text=True, check=False)
+    assert result.returncode == 0, result.stderr
+    assert output.stat().st_size > 0
+    assert result.stdout == f"{output}\n"
+
+
+def test_failed_effect_reports_ffmpeg_error(audio_file: Path) -> None:
+    output = audio_file.with_name("failed.wav")
+    result = _run("effect", str(audio_file), str(output), "nonexistent_audio_filter")
+    assert result.returncode != 0
+    assert result.stdout == ""
+    assert "nonexistent_audio_filter" in result.stderr
+    assert "Traceback" not in result.stderr
+    assert not output.exists()

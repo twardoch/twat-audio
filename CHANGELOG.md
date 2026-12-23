@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Built-in file commands and their standalone scripts print only the written path on success. This replaces Fire’s `CommandResult` help page and the resampling summary. FFmpeg dry runs still print the shell command.
 - FFmpeg and ffprobe treat relative paths containing colons or starting with a dash as literal local filenames.
 - Built-in CLI flags accept case-insensitive `true` and `false` and reject invalid boolean values.
 - Built-in audio operations refuse input aliases and preserve existing outputs if FFmpeg or resampling fails.

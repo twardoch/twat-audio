@@ -60,6 +60,10 @@ trim_audio("speech.wav", "clip.wav", start=2.0, duration=5.0)
 
 ## CLI
 
+On success, `normalize`, `silence-trim`, `transcode`, `effect`, `replace` and `resample` print only the destination path, one per line. The standalone commands such as `twat-audio-normalize` do the same. FFmpeg dry runs print the shell command. If FFmpeg fails, the CLI prints its error to stderr and exits with a non-zero status.
+
+The Python functions that write files with FFmpeg still return `CommandResult`. In Python, `resample_audio` returns a dictionary.
+
 Use full option names such as `--overwrite` or `--overwrite=false`. Only help has a short form (`-h`). Unknown or repeated options stop the command before it runs.
 
 ```bash
