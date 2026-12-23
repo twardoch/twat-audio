@@ -2,6 +2,7 @@
 # this_file: tests/test_twat_audio.py
 
 import importlib.metadata
+import re
 from pathlib import Path
 
 import numpy as np
@@ -127,7 +128,7 @@ def test_resample_audio_input_not_found(temp_audio_dir: Path):
         target_samplerate=TARGET_SAMPLERATE_RESAMPLE,
     )
 
-    with pytest.raises(FileNotFoundError, match=f"Input audio file not found: {non_existent_file}"):
+    with pytest.raises(FileNotFoundError, match=re.escape(f"Input audio file not found: {non_existent_file}")):
         resample_audio(config)
     assert not output_file.exists()
 
