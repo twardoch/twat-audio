@@ -153,3 +153,12 @@ def test_resample_audio_stereo(temp_audio_dir: Path):
         assert af.samplerate == TARGET_SAMPLERATE_RESAMPLE
         assert af.num_channels == 2
         assert abs(af.duration - DURATION_SEC) < 0.01
+
+
+def test_resample_audio_when_overwrite_enabled_then_replaces_existing_file(dummy_wav_file: Path) -> None:
+    output = dummy_wav_file.with_name("existing.wav")
+    output.write_bytes(b"old")
+    config = AudioProcessConfig(dummy_wav_file, output, TARGET_SAMPLERATE_RESAMPLE)
+    assert resample_audio(config, overwrite=True)["status"] == "success"
+    with PedalboardAudioFile(str(output)) as audio:
+        assert audio.samplerate == TARGET_SAMPLERATE_RESAMPLE

@@ -115,6 +115,10 @@ def _exit_with(run: Callable[[], subprocess.CompletedProcess[str]]) -> NoReturn:
         code = run().returncode
     except RuntimeError as exc:
         sys.exit(str(exc))
+    except OSError as exc:
+        sys.exit(f"Could not launch child process: {exc}")
+    except KeyboardInterrupt:
+        sys.exit(130)
     sys.exit(128 - code if code < 0 else code)
 
 
@@ -162,6 +166,10 @@ def _tools(namespace: str | None = None) -> object:
         return list_tools(namespace)
     except (RuntimeError, ValueError) as exc:
         sys.exit(str(exc))
+    except OSError as exc:
+        sys.exit(f"Could not launch child process: {exc}")
+    except KeyboardInterrupt:
+        sys.exit(130)
 
 
 PASSTHROUGH: dict[str, Callable[..., None]] = {
@@ -204,7 +212,15 @@ def main() -> None:
     argv = sys.argv[1:]
     if argv and argv[0] in PASSTHROUGH and _wants_forwarding(argv[1:]):
         _forward(argv[0], argv[1:])
-    fire.Fire(COMMANDS, name="twat-audio")
+    _run_file_command(COMMANDS, name="twat-audio")
+
+
+def _run_file_command(component: object, *, name: str) -> None:
+    """Run Fire and present an existing-output error without a traceback."""
+    try:
+        fire.Fire(component, name=name)
+    except FileExistsError as exc:
+        sys.exit(str(exc))
 
 
 def cmd_version() -> None:
@@ -219,32 +235,32 @@ def cmd_info() -> None:
 
 def cmd_transcode() -> None:
     """Extract/transcode audio from a media file."""
-    fire.Fire(_transcode, name="twat-audio-transcode")
+    _run_file_command(_transcode, name="twat-audio-transcode")
 
 
 def cmd_normalize() -> None:
     """Normalize loudness with ffmpeg's loudnorm filter."""
-    fire.Fire(_normalize, name="twat-audio-normalize")
+    _run_file_command(_normalize, name="twat-audio-normalize")
 
 
 def cmd_silence_trim() -> None:
     """Trim an audio segment."""
-    fire.Fire(_silence_trim, name="twat-audio-silence-trim")
+    _run_file_command(_silence_trim, name="twat-audio-silence-trim")
 
 
 def cmd_resample() -> None:
     """Resample an audio file with Pedalboard."""
-    fire.Fire(_resample, name="twat-audio-resample")
+    _run_file_command(_resample, name="twat-audio-resample")
 
 
 def cmd_effect() -> None:
     """Apply a caller-provided ffmpeg audio filter string."""
-    fire.Fire(_effect, name="twat-audio-effect")
+    _run_file_command(_effect, name="twat-audio-effect")
 
 
 def cmd_replace() -> None:
     """Replace a media file's audio stream with a separate audio file."""
-    fire.Fire(_replace, name="twat-audio-replace")
+    _run_file_command(_replace, name="twat-audio-replace")
 
 
 def cmd_fx() -> None:

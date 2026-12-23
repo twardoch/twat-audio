@@ -32,12 +32,12 @@ Private helpers (prefixed `_`) should also be annotated.
 Use Google-style docstrings on all public symbols:
 
 ```python
-def resample_audio(config: AudioProcessConfig, *, debug: bool = False) -> dict[str, Any]:
+def resample_audio(config: AudioProcessConfig, *, overwrite: bool = False) -> dict[str, Any]:
     """Load an audio file, resample it, and save to the output path.
 
     Args:
         config: Processing parameters (input/output paths, target sample rate).
-        debug: Enable DEBUG-level logging for this call.
+        overwrite: Replace an existing output file.
 
     Returns:
         Dict with keys: input_file, output_file, original_samplerate,
@@ -45,6 +45,7 @@ def resample_audio(config: AudioProcessConfig, *, debug: bool = False) -> dict[s
 
     Raises:
         FileNotFoundError: If config.input_file does not exist.
+        FileExistsError: If config.output_file exists and overwrite is false.
         RuntimeError: If the audio backend fails.
     """
 ```

@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+from unittest.mock import Mock
 
 import pytest
 
@@ -139,3 +140,28 @@ def test_tools_verb_when_namespace_unknown_then_exits_with_message(monkeypatch: 
     monkeypatch.setattr(sys, "argv", ["twat-audio", "tools", "bogus"])
     with pytest.raises(SystemExit, match="Unknown namespace"):
         main()
+
+
+def test_tools_when_listing_succeeds_then_prints_tools(
+    runner: Recorder, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    runner.result = (0, '[{"namespace": "fx", "tool": "echo.py"}]', "")
+    monkeypatch.setattr(sys, "argv", ["twat-audio", "tools", "fx"])
+    main()
+    assert "echo.py" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("verb", ["fx", "restore", "tools"])
+@pytest.mark.parametrize(
+    ("error", "status"),
+    [(OSError("permission denied"), "Could not launch child process: permission denied"), (KeyboardInterrupt(), 130)],
+)
+def test_main_when_child_launch_fails_then_exits_cleanly(
+    monkeypatch: pytest.MonkeyPatch, verb: str, error: BaseException, status: str | int
+) -> None:
+    monkeypatch.setattr(vexy.shutil, "which", lambda name: f"/bin/{name}")
+    monkeypatch.setattr(vexy.subprocess, "run", Mock(side_effect=error))
+    monkeypatch.setattr(sys, "argv", ["twat-audio", verb, "fx"])
+    with pytest.raises(SystemExit) as caught:
+        main()
+    assert caught.value.code == status
